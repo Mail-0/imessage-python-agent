@@ -116,7 +116,10 @@ def create_app(settings: Settings | None = None) -> Starlette:
             return JSONResponse({"error": "unknown_agent"}, status_code=403)
 
         if isinstance(event, Turn | Arrival | Cancellation):
-            if request.headers.get("Keiki-Turn-Id") != event.turn_id:
+            header_turn_id = request.headers.get("Keiki-Turn-Id")
+            if header_turn_id != event.turn_id and (
+                header_turn_id is not None or not isinstance(event, Cancellation)
+            ):
                 return JSONResponse({"error": "turn_mismatch"}, status_code=400)
         if isinstance(event, Cancellation):
             active = turns.get(event.turn_id)

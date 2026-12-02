@@ -430,9 +430,11 @@ async def test_delivery_failure_is_not_retried(
     )
 
 
+@pytest.mark.parametrize("include_turn_id", [True, False])
 async def test_cancellation_stops_inflight_model_without_sending(
     client: httpx.AsyncClient,
     routes: respx.MockRouter,
+    include_turn_id: bool,
 ) -> None:
     started = asyncio.Event()
     stopped = asyncio.Event()
@@ -450,7 +452,12 @@ async def test_cancellation_stops_inflight_model_without_sending(
     complete = routes.post(f"{TURN}/complete")
     assert (await send(client, turn())).status_code == 202
     await asyncio.wait_for(started.wait(), 1)
-    assert (await send(client, events()[0])).status_code == 204
+    body, headers = signed(events()[0])
+    mismatch = {**headers, "Keiki-Turn-Id": "trace-wrong"}
+    assert (await client.post("/keiki/turn", content=body, headers=mismatch)).status_code == 400
+    if not include_turn_id:
+        del headers["Keiki-Turn-Id"]
+    assert (await client.post("/keiki/turn", content=body, headers=headers)).status_code == 204
     await asyncio.wait_for(stopped.wait(), 1)
     assert not reply.called
     assert not complete.called
