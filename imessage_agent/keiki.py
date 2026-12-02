@@ -1,11 +1,13 @@
+import asyncio
 from dataclasses import dataclass
 
 import httpx
 
 
 class KeikiError(Exception):
-    def __init__(self, action: str, status: int | None = None) -> None:
+    def __init__(self, action: str, status: int | None = None, *, transient: bool = False) -> None:
         self.status = status
+        self.transient = transient or (status is not None and 500 <= status < 600)
         super().__init__(f"Keiki {action} failed" + (f" (HTTP {status})" if status else ""))
 
 
@@ -22,8 +24,11 @@ class TurnClient:
                 headers={"Authorization": f"Bearer {self.token}"},
                 json=body,
             )
-        except httpx.RequestError:
-            raise KeikiError(action) from None
+        except httpx.RequestError as exc:
+            transient = isinstance(
+                exc, httpx.TimeoutException | httpx.NetworkError | httpx.RemoteProtocolError
+            )
+            raise KeikiError(action, transient=transient) from None
         if not response.is_success:
             raise KeikiError(action, response.status_code)
         try:
@@ -53,4 +58,10 @@ class TurnClient:
             body["error"] = error
         if model:
             body["usage"] = {"model": model}
-        await self._post("complete", body)
+        try:
+            await self._post("complete", body)
+        except KeikiError as exc:
+            if not exc.transient:
+                raise
+            await asyncio.sleep(0.2)
+            await self._post("complete", body)

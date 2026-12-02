@@ -12,6 +12,7 @@ import respx
 
 from imessage_agent.app import create_app
 from imessage_agent.config import Settings
+from imessage_agent.keiki import KeikiError, TurnClient
 from imessage_agent.protocol import DISPATCH, Arrival, Cancellation, Reaction, Turn, valid_signature
 
 SECRET = "whsec_test"
@@ -428,6 +429,33 @@ async def test_delivery_failure_is_not_retried(
             "usage": {"model": MODEL_NAME},
         },
     )
+
+
+@pytest.mark.parametrize("first_failure", [httpx.ReadTimeout("timed out"), 502])
+async def test_completion_retries_transient_failures(
+    routes: respx.MockRouter, first_failure: httpx.RequestError | int
+) -> None:
+    failure = httpx.Response(first_failure) if isinstance(first_failure, int) else first_failure
+    complete = routes.post(f"{TURN}/complete").mock(
+        side_effect=[failure, httpx.Response(200, json={"ok": True})]
+    )
+    async with httpx.AsyncClient() as http:
+        await TurnClient(http, TURN, TOKEN).complete(model=MODEL_NAME)
+    assert complete.call_count == 2
+    first, second = complete.calls
+    assert first.request.content == second.request.content
+    assert first.request.headers["Authorization"] == second.request.headers["Authorization"]
+
+
+@pytest.mark.parametrize("status, expected_calls", [(403, 1), (503, 2), (200, 1)])
+async def test_completion_does_not_retry_past_limit_or_on_permanent_failure(
+    routes: respx.MockRouter, status: int, expected_calls: int
+) -> None:
+    complete = routes.post(f"{TURN}/complete").respond(status, json={"ok": False})
+    async with httpx.AsyncClient() as http:
+        with pytest.raises(KeikiError):
+            await TurnClient(http, TURN, TOKEN).complete()
+    assert complete.call_count == expected_calls
 
 
 @pytest.mark.parametrize("include_turn_id", [True, False])
