@@ -43,7 +43,7 @@ async def process_turn(model: AsyncOpenAI, name: str, turn: Turn, client: TurnCl
     error = None
     try:
         async with asyncio.timeout(max(0, turn.deadline.timestamp() - time.time())):
-            if turn.messages or turn.history or turn.quiet_loop:
+            if not turn.silent and (turn.messages or turn.history or turn.quiet_loop):
                 reply = await run_agent(model, name, turn, client)
                 try:
                     await client.reply(reply)

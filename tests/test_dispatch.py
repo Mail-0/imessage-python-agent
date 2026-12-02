@@ -385,6 +385,31 @@ async def test_model_failure_still_completes(
     )
 
 
+async def test_silent_notice_only_turn_completes_without_a_reply(
+    client: httpx.AsyncClient,
+    routes: respx.MockRouter,
+) -> None:
+    model = routes.post(MODEL).mock(return_value=model_response("The background job finished."))
+    messages = routes.post(f"{TURN}/messages").respond(200, json={"ok": True})
+    complete, finished = record_complete(routes)
+    payload = {
+        **turn(),
+        "silent": True,
+        "messages": [
+            {
+                "text": "Background job finished",
+                "notice": {"text": "Background job finished"},
+                "silent": True,
+            },
+        ],
+    }
+    assert (await send(client, payload)).status_code == 202
+    await asyncio.wait_for(finished.wait(), 1)
+    assert not messages.called
+    assert not model.called
+    assert_turn_call(complete, {"status": "completed", "usage": {"model": MODEL_NAME}})
+
+
 async def test_delivery_failure_is_not_retried(
     client: httpx.AsyncClient,
     routes: respx.MockRouter,
