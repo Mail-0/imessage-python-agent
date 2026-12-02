@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: imessage-python-agent
+    runtime: docker
+    healthCheckPath: /
+    envVars:
+      - key: KEIKI_SIGNING_SECRET
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: gpt-4.1-mini

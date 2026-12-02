@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#f4f6fb"/>
+  <g font-family="DejaVu Sans, sans-serif">
+    <text x="88" y="168" fill="#2359df" font-size="24" font-weight="bold">Keiki starter · Python</text>
+    <g fill="#132348" font-size="54" font-weight="bold">
+      <text x="84" y="244">Connect your Python</text>
+      <text x="84" y="309">agent to iMessage</text>
+    </g>
+    <g fill="#475675" font-size="24">
+      <text x="88" y="376">Your agent runs in Python.</text>
+      <text x="88" y="410">Keiki connects it to the conversation.</text>
+    </g>
+    <text x="89" y="474" fill="#172742" font-family="DejaVu Sans Mono, monospace" font-size="18">github.com/Mail-0/imessage-python-agent</text>
+    <rect x="799" y="225" width="314" height="61" rx="23" fill="#2463eb"/>
+    <path d="M1090 267h23v29c-13-2-20-10-23-17z" fill="#2463eb"/>
+    <text x="827" y="263" fill="#fff" font-size="20">Are you open Saturday?</text>
+    <rect x="753" y="322" width="300" height="89" rx="23" fill="#e2e7f1"/>
+    <path d="M753 389h23v13c-5 10-14 15-23 17z" fill="#e2e7f1"/>
+    <g fill="#182642" font-size="20">
+      <text x="778" y="357">Yep! We’re open</text>
+      <text x="778" y="387">11 am to 4 pm.</text>
+    </g>
+  </g>
+</svg>
