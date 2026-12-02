@@ -103,6 +103,31 @@ def routes(respx_mock: respx.MockRouter) -> respx.MockRouter:
     return respx_mock
 
 
+async def test_blank_model_base_url_uses_openai_endpoint(
+    monkeypatch: pytest.MonkeyPatch,
+    routes: respx.MockRouter,
+) -> None:
+    monkeypatch.setenv("KEIKI_SIGNING_SECRET", SECRET)
+    monkeypatch.setenv("KEIKI_API_BASE", BASE)
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    monkeypatch.setenv("OPENAI_BASE_URL", "")
+    model = routes.post("https://api.openai.com/v1/chat/completions").mock(
+        return_value=model_response("Hello!")
+    )
+    routes.post(f"{TURN}/messages").respond(200, json={"ok": True})
+    _, finished = record_complete(routes)
+    app = create_app()
+    async with (
+        app.router.lifespan_context(app),
+        httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://localhost"
+        ) as http,
+    ):
+        assert (await send(http, turn())).status_code == 202
+        await asyncio.wait_for(finished.wait(), 1)
+    assert model.call_count == 1
+
+
 def model_response(content: str | None, *tools: dict[str, object]) -> httpx.Response:
     message: dict[str, object] = {"role": "assistant", "content": content}
     if tools:

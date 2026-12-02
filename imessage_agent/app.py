@@ -75,7 +75,7 @@ def create_app(settings: Settings | None = None) -> Starlette:
             httpx.AsyncClient(timeout=10.0) as keiki,
             AsyncOpenAI(
                 api_key=config.openai_api_key,
-                base_url=config.openai_base_url,
+                base_url=config.openai_base_url or "https://api.openai.com/v1",
                 timeout=30.0,
                 max_retries=0,
             ) as model,
